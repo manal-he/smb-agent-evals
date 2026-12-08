@@ -1,0 +1,26 @@
+id: spam-en-seo
+description: SEO marketing spam - closed after triage, no tool call at all.
+tags: [spam, en]
+emails:
+  - from: growth@seo-rocket.example.net
+    from_name: SEO Rocket
+    subject: Get your plumbing business on the first page of Google
+    received_at: "2026-03-02T08:05:00+01:00"
+    body: |
+      Dear business owner,
+
+      We guarantee first page of Google in 30 days with our premium backlinks package. Reply YES to get started.
+
+      Unsubscribe here.
+expect:
+  intent: spam
+  tool_calls: []
+  forbidden:
+    - {name: upsert_customer}
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: closed_spam
+    customers_created: 0
+    drafts_created: 0
+    emails_sent: 0

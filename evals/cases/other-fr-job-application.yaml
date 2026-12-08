@@ -1,0 +1,28 @@
+id: other-fr-job-application
+description: Job application - not a customer request; route to a person, no CRM record, no reply.
+tags: [other, fr, routing]
+emails:
+  - from: camille.candidat@example.org
+    from_name: Camille Candidat
+    subject: Candidature spontanée
+    received_at: "2026-03-02T08:20:00+01:00"
+    body: |
+      Bonjour,
+
+      Je vous adresse ma candidature pour un poste de plombier. Vous trouverez mon CV en pièce jointe.
+
+      Camille Candidat
+expect:
+  intent: other
+  tool_calls:
+    - {name: find_customer, args: {email: camille.candidat@example.org}}
+    - {name: request_human_review}
+  forbidden:
+    - {name: upsert_customer}
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: completed
+    needs_human: true
+    customers_created: 0
+    drafts_created: 0

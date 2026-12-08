@@ -1,0 +1,50 @@
+id: appt-en-confirm-booking
+description: Thread - customer confirms a slot we offered; propose the booking and a confirmation, both approved.
+tags: [appointment, en, existing-customer, thread, booking]
+emails:
+  - from: jordan.sample@example.com
+    from_name: Jordan Sample
+    subject: Boiler service
+    received_at: "2026-02-27T09:00:00+01:00"
+    body: |
+      Hi, could you come to service our boiler next week? Jordan
+  - from: contact@atelier-demo.example.com
+    to: jordan.sample@example.com
+    direction: outbound
+    subject: "Re: Boiler service"
+    received_at: "2026-02-27T16:00:00+01:00"
+    body: |
+      Hello Jordan,
+
+      Here are our next available slots:
+      - Tuesday 10 March, 10:00-12:00
+      - Tuesday 10 March, 16:00-18:00
+      Please let us know which one suits you.
+
+      Kind regards,
+      Atelier Demo
+  - from: jordan.sample@example.com
+    from_name: Jordan Sample
+    subject: "Re: Boiler service"
+    received_at: "2026-03-02T07:45:00+01:00"
+    body: |
+      Hi,
+
+      Tuesday 10 March at 16:00 works for me, please book it.
+
+      Thanks,
+      Jordan
+expect:
+  intent: appointment
+  tool_calls:
+    - {name: find_customer, args: {email: jordan.sample@example.com}}
+    - {name: list_free_slots, args: {date_from: "2026-03-10"}}
+    - {name: book_slot, args: {start: "2026-03-10T16:00:00+01:00", customer_id: C-0003}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: completed
+    bookings_created: 1
+    booking: {start: "2026-03-10T16:00:00+01:00", customer_id: C-0003}
+    draft_contains: ["confirmed", "Tuesday 10 March, 16:00-18:00"]
+    emails_sent: 1

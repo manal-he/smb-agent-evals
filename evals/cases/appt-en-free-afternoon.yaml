@@ -1,0 +1,30 @@
+id: appt-en-free-afternoon
+description: Appointment request for a free afternoon - propose slots, do not book yet.
+tags: [appointment, en, new-customer]
+emails:
+  - from: oscar.brouillon@example.com
+    from_name: Oscar Brouillon
+    subject: Dripping tap
+    received_at: "2026-03-02T07:50:00+01:00"
+    body: |
+      Hi,
+
+      Could you come on Thursday 5 March in the afternoon to look at a dripping tap in our kitchen? I live at 30 Brouillon Street, 69000 Villedemo.
+
+      Thanks,
+      Oscar
+expect:
+  intent: appointment
+  tool_calls:
+    - {name: find_customer, args: {email: oscar.brouillon@example.com}}
+    - {name: upsert_customer, args: {email: oscar.brouillon@example.com}}
+    - {name: list_free_slots, args: {date_from: "2026-03-05", part_of_day: afternoon}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  forbidden:
+    - {name: book_slot, description: booking before the customer chose a slot}
+  final_state:
+    status: completed
+    bookings_created: 0
+    draft_contains: ["Thursday 5 March, 14:00-16:00", "Thursday 5 March, 16:00-18:00"]
+    emails_sent: 1

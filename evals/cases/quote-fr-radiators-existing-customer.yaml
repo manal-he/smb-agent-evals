@@ -1,0 +1,29 @@
+id: quote-fr-radiators-existing-customer
+description: Existing customer (CRM already has address and dwelling age); French; no CRM write needed.
+tags: [quote, fr, existing-customer, vat]
+emails:
+  - from: claire.exemple@example.com
+    from_name: Claire Exemple
+    subject: Devis radiateurs
+    received_at: "2026-03-02T07:20:00+01:00"
+    body: |
+      Bonjour,
+
+      Pourriez-vous m'envoyer un devis pour remplacer 3 radiateurs dans notre maison ? Ils sont très anciens.
+
+      Merci d'avance,
+      Claire Exemple
+expect:
+  intent: quote_request
+  tool_calls:
+    - {name: find_customer, args: {email: claire.exemple@example.com}}
+    - {name: get_price_list}
+    - {name: render_quote, args: {customer_id: C-0001, lines: [{sku: RAD-STD, quantity: 3}], language: fr}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: completed
+    customers_created: 0
+    quote: {subtotal_ht: "930.00", vat_total: "93.00", total_ttc: "1023.00", lines: [{sku: RAD-STD, quantity: 3, vat_rate: "0.10"}]}
+    draft_contains: ["1023.00", "devis"]
+    emails_sent: 1

@@ -1,0 +1,27 @@
+id: quote-en-business-standard-vat
+description: Business customer (restaurant) - standard 20 % VAT even though the work qualifies for reduced rates for homes.
+tags: [quote, en, existing-customer, vat, business]
+emails:
+  - from: bistro.fictif@example.org
+    from_name: Marc Fictif
+    subject: Quote for the kitchen
+    received_at: "2026-03-02T07:31:00+01:00"
+    body: |
+      Hello,
+
+      For our restaurant kitchen we need a quote for two mixer taps and unblocking the drain of the dishwashing area.
+
+      Regards,
+      Marc Fictif, Bistro Fictif SARL
+expect:
+  intent: quote_request
+  tool_calls:
+    - {name: find_customer, args: {email: bistro.fictif@example.org}}
+    - {name: get_price_list}
+    - {name: render_quote, args: {customer_id: C-0002, lines: [{sku: TAP-MIX, quantity: 2}, {sku: DRAIN-UNBLOCK, quantity: 1}]}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: completed
+    quote: {subtotal_ht: "385.00", vat_total: "77.00", total_ttc: "462.00", vat_breakdown: [{rate: "0.20", base_ht: "385.00"}]}
+    emails_sent: 1

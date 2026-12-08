@@ -1,0 +1,96 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "smb-agent-evals"
+version = "0.1.0"
+description = "A back-office agent for a small service business (e-mail triage, quotes, scheduling, CRM) on its own MCP server, with an eval suite that gates every pull request."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Manal Herradi" }]
+requires-python = ">=3.11"
+keywords = ["mcp", "ai-agents", "langgraph", "evals", "human-in-the-loop", "fastapi", "n8n"]
+classifiers = [
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Office/Business",
+]
+dependencies = [
+  "mcp>=2.3,<3",
+  "langgraph>=1.2,<2",
+  "pydantic>=2.10,<3",
+  "pydantic-settings>=2.6",
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "typer>=0.12",
+  "rich>=13",
+  "reportlab>=4.2",
+  "pyyaml>=6",
+  "tzdata>=2024.1",
+]
+
+[project.optional-dependencies]
+openai = ["openai>=1.50"]      # also used for Mistral (OpenAI-compatible endpoint)
+anthropic = ["anthropic>=0.70"]
+gemini = ["google-genai>=1.0"]  # Gemini API or Vertex AI
+providers = ["openai>=1.50", "anthropic>=0.70", "google-genai>=1.0"]
+dev = [
+  "pytest>=8",
+  "pytest-asyncio>=0.24",
+  "httpx>=0.27",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "types-PyYAML",
+]
+
+[project.scripts]
+smb-agent = "smb_agent.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/manal-he/smb-agent-evals"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/smb_agent"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests", "evals"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC"]
+ignore = [
+  "S101",   # assert in tests
+  "B008",   # typer/fastapi defaults
+  "RUF001", # French text legitimately contains non-ASCII punctuation
+  "RUF002",
+  "RUF003",
+  "RUF012",
+  "SIM108",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+"evals/**" = ["S", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["smb_agent.agent.llm.providers"]
+disallow_untyped_defs = false
+warn_return_any = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

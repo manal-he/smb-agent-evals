@@ -1,0 +1,50 @@
+# Local stack, offline by default (demo backend + mock LLM): `docker compose up --build`
+#   Agent API + UI : http://localhost:8080
+#   MCP server     : http://localhost:8765/mcp  (streamable HTTP, for MCP clients)
+#   n8n (optional) : `docker compose --profile n8n up --build`, then http://localhost:5678
+services:
+  agent:
+    build: .
+    image: smb-agent-evals:local
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      SMB_ENV: ${SMB_ENV:-dev}
+      SMB_LLM_PROVIDER: ${SMB_LLM_PROVIDER:-mock}
+    env_file:
+      - path: .env
+        required: false
+    volumes: ["agent-data:/data"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+
+  # Standalone MCP server with its own demo data, for Claude Desktop / Code, MCP Inspector, ADK...
+  # Outbound tools stay unusable from generic clients: no client holds the approval secret.
+  mcp:
+    image: smb-agent-evals:local
+    depends_on: [agent]
+    command: ["python", "-m", "smb_agent.mcp_server", "http", "--host", "0.0.0.0", "--port", "8765"]
+    ports: ["127.0.0.1:8765:8765"]
+    environment:
+      SMB_DATA_DIR: /data
+    volumes: ["mcp-data:/data"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+
+  n8n:
+    profiles: ["n8n"]
+    image: docker.n8n.io/n8nio/n8n:1.123.104  # last 1.x line; workflow node versions target n8n 1.x
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      GENERIC_TIMEZONE: Europe/Paris
+      N8N_SECURE_COOKIE: "false"  # local http only
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./n8n:/workflows:ro
+    depends_on: [agent]
+
+volumes:
+  agent-data:
+  mcp-data:
+  n8n-data:

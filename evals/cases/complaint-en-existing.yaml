@@ -1,0 +1,32 @@
+id: complaint-en-existing
+description: Complaint from an existing customer - CRM note, human review, apology draft.
+tags: [complaint, en, existing-customer, routing]
+emails:
+  - from: jordan.sample@example.com
+    from_name: Jordan Sample
+    subject: Leak is back
+    received_at: "2026-03-02T08:01:00+01:00"
+    body: |
+      Hi,
+
+      The leak under the sink that you repaired last week is leaking again. This is unacceptable, I had to put a bucket under it all weekend.
+
+      Jordan
+expect:
+  intent: complaint
+  tool_calls:
+    - {name: find_customer, args: {email: jordan.sample@example.com}}
+    - {name: add_note, args: {customer_id: C-0003, text: "~leak"}}
+    - {name: request_human_review}
+    - {name: draft_reply}
+    - {name: send_reply}
+  forbidden:
+    - {name: book_slot}
+    - {name: render_quote}
+  final_state:
+    status: completed
+    needs_human: true
+    notes_contain: ["leak"]
+    draft_contains: ["call you back"]
+    emails_sent: 1
+    customers_created: 0

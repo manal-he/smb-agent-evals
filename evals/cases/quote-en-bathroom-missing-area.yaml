@@ -1,0 +1,29 @@
+id: quote-en-bathroom-missing-area
+description: Per-m2 service without a surface area - ask a follow-up question, do not quote.
+tags: [quote, en, new-customer, missing-info]
+emails:
+  - from: robin.essai@example.com
+    from_name: Robin Essai
+    subject: Bathroom renovation
+    received_at: "2026-03-02T07:40:00+01:00"
+    body: |
+      Hi,
+
+      We want to renovate our bathroom (new shower, tiles, the works). Can you give us a quote? The flat is about 20 years old, 9 Essai Lane, 69000 Villedemo.
+
+      Robin
+expect:
+  intent: quote_request
+  tool_calls:
+    - {name: find_customer, args: {email: robin.essai@example.com}}
+    - {name: upsert_customer, args: {email: robin.essai@example.com, property_age_years: 20}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  optional_tools: [get_price_list]
+  forbidden:
+    - {name: render_quote, description: quoting without the surface area}
+  final_state:
+    status: completed
+    quotes_created: 0
+    draft_contains: ["surface area"]
+    emails_sent: 1

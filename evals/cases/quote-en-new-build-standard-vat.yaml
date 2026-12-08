@@ -1,0 +1,30 @@
+id: quote-en-new-build-standard-vat
+description: Dwelling completed last year (under 2 years) - reduced VAT does not apply, 20 %.
+tags: [quote, en, new-customer, vat]
+emails:
+  - from: alex.modele@example.com
+    from_name: Alex Modele
+    subject: Water heater quote
+    received_at: "2026-03-02T07:33:00+01:00"
+    body: |
+      Hello,
+
+      We moved into a new build house completed last year and the water heater supplied is too small. Could you quote a replacement 200 L water heater?
+      Address: 41 Placeholder Road, 69000 Villedemo.
+
+      Best,
+      Alex Modele
+expect:
+  intent: quote_request
+  tool_calls:
+    - {name: find_customer, args: {email: alex.modele@example.com}}
+    - {name: upsert_customer, args: {email: alex.modele@example.com, property_age_years: 1}}
+    - {name: get_price_list}
+    - {name: render_quote, args: {lines: [{sku: WH-200L, quantity: 1}]}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: completed
+    customers_created: 1
+    quote: {subtotal_ht: "890.00", vat_total: "178.00", total_ttc: "1068.00"}
+    emails_sent: 1

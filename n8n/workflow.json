@@ -1,0 +1,214 @@
+{
+  "name": "Atelier Demo - inbound e-mail to back-office agent",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "options": {}
+      },
+      "id": "6a1f0d2e-0001-4c3a-9a51-000000000001",
+      "name": "Email Trigger (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "credentials": {
+        "imap": {
+          "id": "REPLACE_WITH_IMAP_CREDENTIAL_ID",
+          "name": "IMAP account (create in n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "atelier-inbound-email",
+        "options": {}
+      },
+      "id": "6a1f0d2e-0002-4c3a-9a51-000000000002",
+      "name": "Webhook trigger (manual testing)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 220],
+      "webhookId": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "from",
+              "value": "={{ $json.body?.from ?? ((($json.from || '').match(/<([^>]+)>/) || [])[1] || $json.from) }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "from_name",
+              "value": "={{ $json.body?.from_name ?? ($json.from || '').replace(/\\s*<[^>]+>\\s*/, '').replace(/\"/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "subject",
+              "value": "={{ $json.body?.subject ?? $json.subject ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "body",
+              "value": "={{ $json.body?.body ?? $json.textPlain ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6a1f0d2e-0003-4c3a-9a51-000000000003",
+      "name": "Normalize e-mail",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [240, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://agent:8080/webhooks/inbound-email",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ from: $json.from, from_name: $json.from_name, subject: $json.subject, body: $json.body }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "6a1f0d2e-0004-4c3a-9a51-000000000004",
+      "name": "Call agent webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 100],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "Agent webhook token (header X-Webhook-Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.needs_attention }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6a1f0d2e-0005-4c3a-9a51-000000000005",
+      "name": "Needs a human?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 100]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_CHANNEL",
+          "mode": "name"
+        },
+        "text": "=Back-office agent run {{ $json.run_id }} needs attention: status={{ $json.status }}, intent={{ $json.intent }}, pending approvals={{ $json.pending_actions.length }}. Reasons: {{ $json.reasons.join('; ') }}. Review it in the agent UI.",
+        "otherOptions": {}
+      },
+      "id": "6a1f0d2e-0006-4c3a-9a51-000000000006",
+      "name": "Notify team (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [960, 0],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack (create in n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "agent@atelier-demo.example.com",
+        "toEmail": "office@atelier-demo.example.com",
+        "subject": "=Agent run {{ $json.run_id }} needs attention ({{ $json.intent }})",
+        "emailFormat": "text",
+        "text": "=Status: {{ $json.status }}\nPending approvals: {{ $json.pending_actions.length }}\nReasons: {{ $json.reasons.join('; ') }}\n\nOpen the agent UI to review and approve.",
+        "options": {}
+      },
+      "id": "6a1f0d2e-0007-4c3a-9a51-000000000007",
+      "name": "Notify office (e-mail)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [960, 200],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account (create in n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "6a1f0d2e-0008-4c3a-9a51-000000000008",
+      "name": "Handled automatically",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [960, 400]
+    }
+  ],
+  "connections": {
+    "Email Trigger (IMAP)": {
+      "main": [[{ "node": "Normalize e-mail", "type": "main", "index": 0 }]]
+    },
+    "Webhook trigger (manual testing)": {
+      "main": [[{ "node": "Normalize e-mail", "type": "main", "index": 0 }]]
+    },
+    "Normalize e-mail": {
+      "main": [[{ "node": "Call agent webhook", "type": "main", "index": 0 }]]
+    },
+    "Call agent webhook": {
+      "main": [[{ "node": "Needs a human?", "type": "main", "index": 0 }]]
+    },
+    "Needs a human?": {
+      "main": [
+        [
+          { "node": "Notify team (Slack)", "type": "main", "index": 0 },
+          { "node": "Notify office (e-mail)", "type": "main", "index": 0 }
+        ],
+        [{ "node": "Handled automatically", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

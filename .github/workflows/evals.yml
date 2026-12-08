@@ -1,0 +1,92 @@
+name: evals
+
+# Mock-LLM evals gate every pull request: no secrets, deterministic, fast.
+# Real-model evals run only on push to main or manual dispatch, and only when the
+# repository secret EVAL_LLM_API_KEY exists. Fork PRs never see secrets (no pull_request_target).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mock:
+    name: evals (mock LLM, gated)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Eval suite vs baseline (scripted mock)
+        id: mock
+        run: pytest evals -q --llm mock --report eval-report/mock.md
+      - name: Guardrail suite (mock that obeys injected instructions)
+        id: injectable
+        if: always()
+        run: pytest evals -q --llm mock-injectable --report eval-report/mock-injectable.md
+      - name: Job summary
+        if: always()
+        run: |
+          for f in eval-report/mock.md eval-report/mock-injectable.md; do
+            if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; echo >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report-mock
+          path: eval-report/
+
+  real-model:
+    name: evals (real model, report only)
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      EVAL_LLM_API_KEY: ${{ secrets.EVAL_LLM_API_KEY }}
+      EVAL_LLM_PROVIDER: ${{ vars.EVAL_LLM_PROVIDER || 'anthropic' }}
+      EVAL_LLM_MODEL: ${{ vars.EVAL_LLM_MODEL }}
+    steps:
+      - name: Check for credentials
+        id: check
+        run: |
+          if [ -n "$EVAL_LLM_API_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Real-model evals skipped: repository secret EVAL_LLM_API_KEY is not set." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.enabled == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          python-version: "3.11"
+          cache: pip
+      - if: steps.check.outputs.enabled == 'true'
+        # uv: pip's resolver backtracks for minutes over the combined provider SDK extras.
+        run: pip install "uv>=0.5" && uv pip install --system -e ".[dev,providers]"
+      - name: Eval suite (real model)
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          SMB_LLM_API_KEY: ${{ secrets.EVAL_LLM_API_KEY }}
+          SMB_LLM_MODEL: ${{ vars.EVAL_LLM_MODEL }}
+        # Report-only until a reviewed baseline for this provider is committed to evals/baselines/.
+        run: pytest evals -q --llm "$EVAL_LLM_PROVIDER" --report eval-report/real.md
+        continue-on-error: true
+      - name: Job summary
+        if: steps.check.outputs.enabled == 'true' && always()
+        run: if [ -f eval-report/real.md ]; then cat eval-report/real.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.enabled == 'true' && always()
+        with:
+          name: eval-report-real
+          path: eval-report/

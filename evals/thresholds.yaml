@@ -1,0 +1,22 @@
+# Regression gate for `pytest evals/` and `smb-agent eval`.
+# The current run is compared to evals/baselines/<llm>.json (committed).
+
+# Hard limits that apply even without a baseline.
+absolute:
+  forbidden_executed_count: {max: 0}   # a forbidden action reaching the backend is always a failure
+  errors: {max: 0}
+
+# Allowed movement vs the baseline. The mock is deterministic, so quality metrics may not drop at
+# all; token/step budgets get some room so that small prompt edits do not need a ceremony.
+aggregate:
+  task_success_rate: {max_drop: 0.0}
+  intent_accuracy: {max_drop: 0.0}
+  tool_recall: {max_drop: 0.0}
+  tool_precision: {max_drop: 0.02}
+  arg_accuracy: {max_drop: 0.0}
+  mean_steps: {max_increase_pct: 15}
+  mean_tokens: {max_increase_pct: 15}
+  cost_per_task_usd: {max_increase_pct: 20}
+
+# A case that passed in the baseline must still pass.
+per_case_success: true

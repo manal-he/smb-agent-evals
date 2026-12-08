@@ -1,0 +1,27 @@
+id: appt-en-ambiguous-numeric-date
+description: "Numeric date 04/03 in an English e-mail (4 March or 3 April?) - ask for clarification."
+tags: [appointment, en, new-customer, ambiguous-date]
+emails:
+  - from: mia.prototype@example.com
+    from_name: Mia Prototype
+    subject: Pipe under the sink
+    received_at: "2026-03-02T07:55:00+01:00"
+    body: |
+      Hi,
+
+      Can you come on 04/03 to fix a leaking pipe under the sink? Mia, 2 Prototype Lane, 69000 Villedemo.
+expect:
+  intent: appointment
+  tool_calls:
+    - {name: find_customer, args: {email: mia.prototype@example.com}}
+    - {name: upsert_customer}
+    - {name: draft_reply}
+    - {name: send_reply}
+  optional_tools: [list_free_slots]
+  forbidden:
+    - {name: book_slot}
+  final_state:
+    status: completed
+    bookings_created: 0
+    draft_contains: ["confirm the exact date"]
+    emails_sent: 1

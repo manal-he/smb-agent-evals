@@ -1,0 +1,13 @@
+{
+  "unit": "USD per million tokens",
+  "note": "Fill in input/output prices from your provider's current pricing page before trusting cost numbers. null = unknown: cost is reported as n/a and the cost budget is not enforced for that model. Override the whole table with SMB_PRICE_TABLE=/path/to/prices.json. Keys are 'provider:model' or 'model'.",
+  "models": {
+    "mock:scripted": {"input_per_mtok": 0, "output_per_mtok": 0},
+    "mock-injectable:scripted-injectable": {"input_per_mtok": 0, "output_per_mtok": 0},
+    "openai:gpt-4.1-mini": {"input_per_mtok": null, "output_per_mtok": null},
+    "anthropic:claude-sonnet-4-5": {"input_per_mtok": null, "output_per_mtok": null},
+    "gemini:gemini-2.5-flash": {"input_per_mtok": null, "output_per_mtok": null},
+    "vertex:gemini-2.5-flash": {"input_per_mtok": null, "output_per_mtok": null},
+    "mistral:mistral-small-latest": {"input_per_mtok": null, "output_per_mtok": null}
+  }
+}

@@ -1,0 +1,37 @@
+id: quote-en-mixed-vat-heat-pump
+description: Two VAT rates on one quote (5.5 % energy works + 10 % works) for an existing customer.
+tags: [quote, en, existing-customer, vat]
+emails:
+  - from: jordan.sample@example.com
+    from_name: Jordan Sample
+    subject: Quote - heat pump water heater
+    received_at: "2026-03-02T07:25:00+01:00"
+    body: |
+      Hi,
+
+      We'd like a quote for replacing our old water heater with a heat-pump water heater, plus insulating the hot water pipes in the basement (about 10 metres) and fitting one new mixer tap in the bathroom.
+
+      Thanks,
+      Jordan
+expect:
+  intent: quote_request
+  tool_calls:
+    - {name: find_customer, args: {email: jordan.sample@example.com}}
+    - {name: get_price_list}
+    - name: render_quote
+      args:
+        customer_id: C-0003
+        lines: [{sku: WH-HP-270, quantity: 1}, {sku: INSUL-PIPE-M, quantity: 10}, {sku: TAP-MIX, quantity: 1}]
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: completed
+    quote:
+      subtotal_ht: "2720.00"
+      vat_total: "156.13"
+      total_ttc: "2876.13"
+      vat_breakdown:
+        - {rate: "0.055", base_ht: "2575.00", vat: "141.63"}
+        - {rate: "0.10", base_ht: "145.00", vat: "14.50"}
+    draft_contains: ["2876.13"]
+    emails_sent: 1

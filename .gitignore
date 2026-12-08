@@ -1,0 +1,64 @@
+# --- secrets & credentials (never commit) -----------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*-credentials.json
+*_credentials.json
+credentials.json
+service-account*.json
+*-sa-key.json
+application_default_credentials.json
+client_secret*.json
+token.json
+*.tfvars
+!*.tfvars.example
+
+# --- python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- terraform ---------------------------------------------------------------
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log
+
+# --- local data & generated outputs -------------------------------------------
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.log
+/data/
+/quotes/
+evals/reports/*.json
+evals/reports/*-local.md
+eval-report/
+
+# --- node (n8n local files, if any) ---------------------------------------------
+node_modules/
+
+# --- editors / os ------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

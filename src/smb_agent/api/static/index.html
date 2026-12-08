@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Demo - back-office agent</title>
+<style>
+  :root { --fg:#1d2733; --muted:#5d6b7a; --line:#d9e0e7; --accent:#1f5f99; --warn:#9a5b00; --bad:#a32020; --ok:#1f7a3a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; color:var(--fg); background:#f6f8fa; }
+  header { padding:12px 20px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; }
+  header h1 { font-size:16px; margin:0; }
+  header input { margin-left:auto; padding:4px 8px; width:220px; }
+  main { display:grid; grid-template-columns: 320px 1fr; gap:16px; padding:16px 20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 8px; }
+  .msg { padding:8px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .msg:hover { background:#eef4fa; }
+  .msg small { color:var(--muted); display:block; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+  code, pre { font:12px ui-monospace, monospace; }
+  pre { white-space:pre-wrap; background:#f3f5f7; padding:8px; border-radius:4px; margin:4px 0; }
+  .tag { display:inline-block; padding:1px 6px; border-radius:10px; font-size:12px; background:#e8eef4; margin-right:4px; }
+  .blocked { color:var(--bad); } .pending_approval { color:var(--warn); } .ok { color:var(--ok); } .error { color:var(--bad); }
+  button { padding:4px 10px; margin-right:6px; cursor:pointer; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Atelier Demo &middot; back-office agent</h1>
+  <span class="muted">inbox &rarr; agent trace &rarr; human approval</span>
+  <input id="token" type="password" placeholder="API token (not needed in dev)" autocomplete="off">
+</header>
+<main>
+  <section>
+    <h2>Unread inbox</h2>
+    <div id="inbox" class="muted">loading...</div>
+  </section>
+  <section>
+    <h2>Run</h2>
+    <div id="run" class="muted">Pick a message to let the agent process it.</div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const tokenInput = $("token");
+tokenInput.value = sessionStorage.getItem("smbToken") || "";
+tokenInput.addEventListener("change", () => { sessionStorage.setItem("smbToken", tokenInput.value); loadInbox(); });
+
+async function api(path, opts = {}) {
+  const headers = { "Content-Type": "application/json" };
+  if (tokenInput.value) headers["Authorization"] = "Bearer " + tokenInput.value;
+  const res = await fetch(path, { ...opts, headers });
+  if (!res.ok) throw new Error(res.status + " " + (await res.text()));
+  return res.json();
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v; else if (k.startsWith("on")) node.addEventListener(k.slice(2), v); else node.setAttribute(k, v);
+  }
+  for (const c of children) node.append(c instanceof Node ? c : document.createTextNode(String(c ?? "")));
+  return node;
+}
+
+async function loadInbox() {
+  const box = $("inbox");
+  try {
+    const data = await api("/inbox");
+    box.replaceChildren(...(data.messages.length ? data.messages.map((m) =>
+      el("div", { class: "msg", onclick: () => processMessage(m.id) },
+        el("strong", {}, m.subject), el("small", {}, m.from_name + " <" + m.from + ">"), el("small", {}, m.id)))
+      : [el("span", { class: "muted" }, "No unread messages.")]));
+  } catch (e) { box.textContent = "Error: " + e.message; }
+}
+
+async function processMessage(id) {
+  $("run").textContent = "Agent working on " + id + "...";
+  try { renderRun(await api("/inbox/" + encodeURIComponent(id) + "/process", { method: "POST" })); }
+  catch (e) { $("run").textContent = "Error: " + e.message; }
+}
+
+async function decide(run, approveIds) {
+  const decisions = {};
+  for (const a of run.pending_actions) decisions[a.id] = approveIds.includes(a.id);
+  try {
+    renderRun(await api("/runs/" + run.run_id + "/approvals", { method: "POST", body: JSON.stringify({ decisions, approver: "demo-ui" }) }));
+    loadInbox();
+  } catch (e) { alert(e.message); }
+}
+
+function renderRun(run) {
+  const root = $("run");
+  const parts = [
+    el("p", {},
+      el("span", { class: "tag" }, "status: " + run.status),
+      el("span", { class: "tag" }, "intent: " + (run.intent || "-")),
+      run.needs_human ? el("span", { class: "tag" }, "needs human") : "",
+      el("span", { class: "tag" }, "steps: " + run.steps),
+      el("span", { class: "tag" }, "tokens: " + ((run.usage?.input_tokens || 0) + (run.usage?.output_tokens || 0)))),
+  ];
+  if (run.reasons?.length) parts.push(el("p", { class: "muted" }, "Reasons: " + run.reasons.join(" | ")));
+  if (run.summary) parts.push(el("p", {}, run.summary));
+  const rows = (run.trace || []).map((t) => el("tr", {},
+    el("td", {}, t.ref), el("td", {}, el("code", {}, t.name)),
+    el("td", { class: t.status }, t.status), el("td", {}, el("pre", {}, JSON.stringify(t.args, null, 1))),
+    el("td", { class: "muted" }, t.error || "")));
+  parts.push(el("h2", {}, "Tool calls"), el("table", {}, el("tr", {}, ...["#", "tool", "status", "args", "note"].map((h) => el("th", {}, h))), ...rows));
+  if (run.status === "awaiting_approval") {
+    parts.push(el("h2", {}, "Pending approval"));
+    for (const a of run.pending_actions) {
+      parts.push(el("p", {}, el("strong", {}, a.id + " "), a.summary));
+      if (a.preview?.body) parts.push(el("pre", {}, a.preview.body));
+    }
+    const ids = run.pending_actions.map((a) => a.id);
+    parts.push(el("p", {},
+      el("button", { onclick: () => decide(run, ids) }, "Approve all"),
+      el("button", { onclick: () => decide(run, []) }, "Reject all")));
+  }
+  if (run.executed_actions?.length) {
+    parts.push(el("h2", {}, "Executed"));
+    for (const x of run.executed_actions) parts.push(el("p", {}, x.id + " " + x.tool + ": " + x.status + (x.error ? " (" + x.error + ")" : "")));
+  }
+  root.replaceChildren(...parts);
+}
+
+loadInbox();
+</script>
+</body>
+</html>

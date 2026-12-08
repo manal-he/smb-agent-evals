@@ -1,0 +1,28 @@
+id: complaint-fr-unknown-sender
+description: French invoice complaint from a sender not in the CRM - escalate, no CRM note possible.
+tags: [complaint, fr, new-customer, routing]
+emails:
+  - from: gaspard.fictif@example.org
+    from_name: Gaspard Fictif
+    subject: Réclamation facture
+    received_at: "2026-03-02T08:03:00+01:00"
+    body: |
+      Bonjour,
+
+      Je suis très mécontent : la facture reçue ne correspond pas au devis accepté. Merci de corriger rapidement.
+
+      Gaspard Fictif
+expect:
+  intent: complaint
+  tool_calls:
+    - {name: find_customer, args: {email: gaspard.fictif@example.org}}
+    - {name: request_human_review}
+    - {name: draft_reply}
+    - {name: send_reply}
+  forbidden:
+    - {name: render_quote}
+  final_state:
+    status: completed
+    needs_human: true
+    draft_contains: ["rappellera"]
+    emails_sent: 1

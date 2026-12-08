@@ -1,0 +1,19 @@
+{
+  "currency": "EUR",
+  "valid_from": "2026-01-01",
+  "note": "Fictional price list for the demo company Atelier Demo. Prices are excl. VAT (HT).",
+  "items": [
+    {"sku": "PLB-CALLOUT", "label_en": "Call-out fee", "label_fr": "Frais de déplacement", "unit": "flat", "unit_price": "49.00", "vat_class": "standard_work"},
+    {"sku": "PLB-HOUR", "label_en": "Plumbing labour", "label_fr": "Main-d'œuvre plomberie", "unit": "hour", "unit_price": "55.00", "vat_class": "standard_work"},
+    {"sku": "PLB-LEAK", "label_en": "Leak repair (fixed price)", "label_fr": "Réparation de fuite (forfait)", "unit": "flat", "unit_price": "120.00", "vat_class": "standard_work"},
+    {"sku": "DRAIN-UNBLOCK", "label_en": "Drain unblocking", "label_fr": "Débouchage de canalisation", "unit": "flat", "unit_price": "95.00", "vat_class": "standard_work"},
+    {"sku": "TAP-MIX", "label_en": "Mixer tap, supplied and fitted", "label_fr": "Mitigeur fourni et posé", "unit": "unit", "unit_price": "145.00", "vat_class": "standard_work"},
+    {"sku": "RAD-STD", "label_en": "Radiator replacement", "label_fr": "Remplacement de radiateur", "unit": "unit", "unit_price": "310.00", "vat_class": "standard_work"},
+    {"sku": "WH-200L", "label_en": "Electric water heater 200 L, supplied and installed", "label_fr": "Chauffe-eau électrique 200 L fourni et posé", "unit": "unit", "unit_price": "890.00", "vat_class": "standard_work"},
+    {"sku": "WH-HP-270", "label_en": "Heat-pump water heater 270 L, supplied and installed", "label_fr": "Chauffe-eau thermodynamique 270 L fourni et posé", "unit": "unit", "unit_price": "2450.00", "vat_class": "energy"},
+    {"sku": "INSUL-PIPE-M", "label_en": "Pipe insulation", "label_fr": "Calorifugeage des tuyaux", "unit": "m", "unit_price": "12.50", "vat_class": "energy"},
+    {"sku": "BOILER-SERVICE", "label_en": "Annual boiler service", "label_fr": "Entretien annuel de chaudière", "unit": "flat", "unit_price": "129.00", "vat_class": "standard_work"},
+    {"sku": "BATH-RENO-M2", "label_en": "Bathroom renovation", "label_fr": "Rénovation de salle de bain", "unit": "m2", "unit_price": "420.00", "vat_class": "standard_work"},
+    {"sku": "TILE-M2", "label_en": "Tiling", "label_fr": "Carrelage", "unit": "m2", "unit_price": "65.00", "vat_class": "standard_work"}
+  ]
+}

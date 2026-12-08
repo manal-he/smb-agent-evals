@@ -1,0 +1,10 @@
+{
+  "agent": {
+    "version": 1,
+    "sha256": "55e3c120f670239afa2df033c3fe63e47764d0209e099b0552e989670f4dba84"
+  },
+  "triage": {
+    "version": 1,
+    "sha256": "976a733c2d564e59e20d54437828a116fa51b24dcd4e56f9fa96980eac3d3750"
+  }
+}

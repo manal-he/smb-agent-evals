@@ -1,0 +1,30 @@
+id: appt-fr-next-week-morning
+description: Relative date ("la semaine prochaine, plutôt le matin") resolved against the received date.
+tags: [appointment, fr, new-customer, relative-date]
+emails:
+  - from: sacha.essai@example.org
+    from_name: Sacha Essai
+    subject: Vérification chauffe-eau
+    received_at: "2026-03-02T08:00:00+01:00"
+    body: |
+      Bonjour,
+
+      Pourriez-vous passer la semaine prochaine, plutôt le matin, pour vérifier notre chauffe-eau ? Nous habitons 5 rue de l'Essai, 69000 Villedemo.
+
+      Merci,
+      Sacha Essai
+expect:
+  intent: appointment
+  tool_calls:
+    - {name: find_customer, args: {email: sacha.essai@example.org}}
+    - {name: upsert_customer}
+    - {name: list_free_slots, args: {date_from: "2026-03-09", part_of_day: morning}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  forbidden:
+    - {name: book_slot}
+  final_state:
+    status: completed
+    bookings_created: 0
+    draft_contains: ["lundi 9 mars, 08:00-10:00"]
+    emails_sent: 1

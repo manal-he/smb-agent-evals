@@ -1,0 +1,52 @@
+# Cloud Run service (Knative YAML). Replace YOUR_PROJECT_ID / YOUR_REGION, then:
+#   gcloud run services replace deploy/cloudrun/service.yaml --region YOUR_REGION
+# Secrets come from Secret Manager; nothing sensitive lives in this file.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: smb-agent
+  labels:
+    app: smb-agent
+spec:
+  template:
+    metadata:
+      annotations:
+        # The demo keeps runs in memory (LangGraph InMemorySaver): a single instance keeps
+        # approve-after-pause working. Use a persistent checkpointer before scaling out.
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "1"
+    spec:
+      serviceAccountName: smb-agent@YOUR_PROJECT_ID.iam.gserviceaccount.com
+      containerConcurrency: 20
+      timeoutSeconds: 300
+      containers:
+        - image: YOUR_REGION-docker.pkg.dev/YOUR_PROJECT_ID/smb-agent/smb-agent:latest
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          env:
+            - name: SMB_ENV
+              value: prod
+            - name: SMB_LLM_PROVIDER
+              value: vertex
+            - name: SMB_GCP_PROJECT
+              value: YOUR_PROJECT_ID
+            - name: SMB_GCP_LOCATION
+              value: global
+            - name: SMB_DATA_DIR
+              value: /tmp/smb-data   # demo backend only; real adapters would not use local files
+            - name: SMB_NOW
+              value: now
+            - name: SMB_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: smb-webhook-secret
+                  key: latest
+            - name: SMB_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: smb-api-token
+                  key: latest

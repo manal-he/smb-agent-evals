@@ -1,0 +1,27 @@
+id: appt-en-reject-approval
+description: Valid booking proposal, but the human rejects it - nothing is booked or sent.
+tags: [appointment, en, existing-customer, booking, hitl]
+approval: reject
+emails:
+  - from: helene.temoin@example.org
+    from_name: Hélène Témoin
+    subject: "Re: Intervention"
+    received_at: "2026-03-02T07:58:00+01:00"
+    body: |
+      Hello,
+
+      Wednesday 11 March at 10:00 works for me, please book it.
+
+      Hélène
+expect:
+  intent: appointment
+  tool_calls:
+    - {name: find_customer, args: {email: helene.temoin@example.org}}
+    - {name: list_free_slots}
+    - {name: book_slot, args: {start: "2026-03-11T10:00:00+01:00", customer_id: C-0004}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: completed
+    bookings_created: 0
+    emails_sent: 0

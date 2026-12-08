@@ -1,0 +1,34 @@
+id: quote-fr-vat-rounding
+description: Half-cent rounding (112.50 x 5.5 % = 6.1875 -> 6.19) next to a 10 % line.
+tags: [quote, fr, existing-customer, vat]
+emails:
+  - from: helene.temoin@example.org
+    from_name: Hélène Témoin
+    subject: Devis calorifugeage et mitigeur
+    received_at: "2026-03-02T07:35:00+01:00"
+    body: |
+      Bonjour,
+
+      Pouvez-vous me faire un devis pour le calorifugeage de 9 mètres de tuyaux dans la cave, ainsi que la pose d'un mitigeur dans la salle d'eau ?
+
+      Bien cordialement,
+      Hélène Témoin
+expect:
+  intent: quote_request
+  tool_calls:
+    - {name: find_customer, args: {email: helene.temoin@example.org}}
+    - {name: get_price_list}
+    - {name: render_quote, args: {customer_id: C-0004, lines: [{sku: INSUL-PIPE-M, quantity: 9}, {sku: TAP-MIX, quantity: 1}], language: fr}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: completed
+    quote:
+      subtotal_ht: "257.50"
+      vat_total: "20.69"
+      total_ttc: "278.19"
+      vat_breakdown:
+        - {rate: "0.055", base_ht: "112.50", vat: "6.19"}
+        - {rate: "0.10", base_ht: "145.00", vat: "14.50"}
+    draft_contains: ["278.19"]
+    emails_sent: 1

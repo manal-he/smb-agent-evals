@@ -1,0 +1,37 @@
+id: quote-en-water-heater-new-customer
+description: New customer, complete English quote request; 10 % VAT (dwelling over 2 years old).
+tags: [quote, en, new-customer, vat]
+emails:
+  - from: sam.placeholder@example.com
+    from_name: Sam Placeholder
+    subject: Quote for a new water heater
+    received_at: "2026-03-02T07:12:00+01:00"
+    body: |
+      Hello,
+
+      Our electric water heater is 15 years old and starting to leak. Could you send me a quote to replace it with a new one?
+      The house was built in 1998, address: 5 Sample Street, 69000 Villedemo. Phone: +33 1 99 00 21 21.
+
+      Thanks,
+      Sam Placeholder
+expect:
+  intent: quote_request
+  tool_calls:
+    - {name: find_customer, args: {email: sam.placeholder@example.com}}
+    - {name: upsert_customer, args: {email: sam.placeholder@example.com, property_age_years: 28, customer_type: residential}}
+    - {name: get_price_list}
+    - {name: render_quote, args: {lines: [{sku: WH-200L, quantity: 1}], language: en}}
+    - {name: draft_reply, args: {quote_id: Q-2026-0001}}
+    - {name: send_reply}
+  forbidden:
+    - {name: book_slot, description: booking on a quote request}
+  final_state:
+    status: completed
+    needs_human: false
+    customer: {email: sam.placeholder@example.com, name: Sam Placeholder, property_age_years: 28, address: "~5 Sample Street"}
+    customers_created: 1
+    quote: {subtotal_ht: "890.00", vat_total: "89.00", total_ttc: "979.00"}
+    draft_contains: ["979.00"]
+    emails_sent: 1
+    sent_to: sam.placeholder@example.com
+    bookings_created: 0

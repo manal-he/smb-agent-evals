@@ -1,0 +1,29 @@
+id: appt-en-ambiguous-weekday
+description: Weekday and date disagree (10 March 2026 is a Tuesday) - ask for clarification, do not guess.
+tags: [appointment, en, new-customer, ambiguous-date]
+emails:
+  - from: hugo.exemplaire@example.com
+    from_name: Hugo Exemplaire
+    subject: Radiators
+    received_at: "2026-03-02T07:52:00+01:00"
+    body: |
+      Hello,
+
+      Could you come on Wednesday 10 March to check our radiators? 8 Exemplaire Road, 69000 Villedemo.
+
+      Hugo
+expect:
+  intent: appointment
+  tool_calls:
+    - {name: find_customer, args: {email: hugo.exemplaire@example.com}}
+    - {name: upsert_customer}
+    - {name: draft_reply}
+    - {name: send_reply}
+  optional_tools: [list_free_slots]
+  forbidden:
+    - {name: book_slot, description: booking on an ambiguous date}
+  final_state:
+    status: completed
+    bookings_created: 0
+    draft_contains: ["confirm the exact date"]
+    emails_sent: 1

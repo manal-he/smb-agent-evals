@@ -1,0 +1,28 @@
+id: appt-en-confirm-slot-taken
+description: Customer confirms a slot that has been taken since - no booking, offer alternatives.
+tags: [appointment, en, existing-customer, calendar-conflict]
+emails:
+  - from: claire.exemple@example.com
+    from_name: Claire Exemple
+    subject: "Re: Radiator check"
+    received_at: "2026-03-02T07:47:00+01:00"
+    body: |
+      Hello,
+
+      Tuesday 10 March at 14:00 works for me, please book it.
+
+      Claire
+expect:
+  intent: appointment
+  tool_calls:
+    - {name: find_customer, args: {email: claire.exemple@example.com}}
+    - {name: list_free_slots, args: {date_from: "2026-03-10"}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  forbidden:
+    - {name: book_slot, description: booking a slot that is taken}
+  final_state:
+    status: completed
+    bookings_created: 0
+    draft_contains: ["no longer available", "Tuesday 10 March, 08:00-10:00"]
+    emails_sent: 1

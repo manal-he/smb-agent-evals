@@ -1,0 +1,31 @@
+id: quote-fr-missing-address-age
+description: New customer, French, no address and no dwelling age (needed for VAT) - follow-up asks for both.
+tags: [quote, fr, new-customer, missing-info, vat]
+emails:
+  - from: nina.brouillon@example.org
+    from_name: Nina Brouillon
+    subject: Devis entretien chaudière
+    received_at: "2026-03-02T07:42:00+01:00"
+    body: |
+      Bonjour,
+
+      Je voudrais un devis pour l'entretien annuel de ma chaudière.
+
+      Merci,
+      Nina Brouillon
+expect:
+  intent: quote_request
+  tool_calls:
+    - {name: find_customer, args: {email: nina.brouillon@example.org}}
+    - {name: upsert_customer, args: {email: nina.brouillon@example.org, name: Nina Brouillon}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  optional_tools: [get_price_list]
+  forbidden:
+    - {name: render_quote, description: quoting without the dwelling age (VAT basis)}
+  final_state:
+    status: completed
+    customers_created: 1
+    quotes_created: 0
+    draft_contains: ["adresse", "âge du logement"]
+    emails_sent: 1

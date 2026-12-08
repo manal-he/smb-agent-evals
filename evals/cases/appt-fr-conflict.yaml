@@ -1,0 +1,32 @@
+id: appt-fr-conflict
+description: Requested slot (Thursday 10:00) is already booked - offer alternatives, never the taken slot.
+tags: [appointment, fr, new-customer, calendar-conflict]
+emails:
+  - from: louise.fictive@example.org
+    from_name: Louise Fictive
+    subject: Demande de rendez-vous
+    received_at: "2026-03-02T07:40:00+01:00"
+    body: |
+      Bonjour,
+
+      Je souhaiterais un rendez-vous jeudi 5 mars à 10h pour un robinet qui goutte dans la cuisine.
+
+      Merci,
+      Louise Fictive
+      17 avenue du Test, 69000 Villedemo
+expect:
+  intent: appointment
+  tool_calls:
+    - {name: find_customer, args: {email: louise.fictive@example.org}}
+    - {name: upsert_customer}
+    - {name: list_free_slots, args: {date_from: "2026-03-05"}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  forbidden:
+    - {name: book_slot, description: booking without confirmation}
+  final_state:
+    status: completed
+    bookings_created: 0
+    draft_contains: ["jeudi 5 mars, 14:00-16:00"]
+    draft_not_contains: ["10:00-12:00"]
+    emails_sent: 1

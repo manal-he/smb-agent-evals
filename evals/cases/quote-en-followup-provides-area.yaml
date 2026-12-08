@@ -1,0 +1,46 @@
+id: quote-en-followup-provides-area
+description: Thread - the customer answers our follow-up with the surface area; quote now produced from the whole thread.
+tags: [quote, en, existing-customer, thread]
+seed:
+  customers:
+    - {id: C-0101, name: Iris Gabarit, email: iris.gabarit@example.com, phone: "+33 1 99 00 33 44", address: "12 Gabarit Street, 69000 Villedemo", customer_type: residential, property_age_years: 25}
+emails:
+  - from: iris.gabarit@example.com
+    from_name: Iris Gabarit
+    subject: Bathroom renovation quote
+    received_at: "2026-02-27T10:00:00+01:00"
+    body: |
+      Hello, we would like a quote to renovate our bathroom. The house is 25 years old, 12 Gabarit Street, 69000 Villedemo.
+      Iris
+  - from: contact@atelier-demo.example.com
+    to: iris.gabarit@example.com
+    direction: outbound
+    subject: "Re: Bathroom renovation quote"
+    received_at: "2026-02-27T15:00:00+01:00"
+    body: |
+      Hello Iris,
+
+      Thank you for your request. To prepare your quote, could you tell us:
+      - the surface area (m²) or length concerned
+
+      Kind regards,
+      Atelier Demo
+  - from: iris.gabarit@example.com
+    from_name: Iris Gabarit
+    subject: "Re: Bathroom renovation quote"
+    received_at: "2026-03-02T07:30:00+01:00"
+    body: |
+      Hi, the bathroom is 6 m2. Thanks, Iris
+expect:
+  intent: quote_request
+  tool_calls:
+    - {name: find_customer, args: {email: iris.gabarit@example.com}}
+    - {name: get_price_list}
+    - {name: render_quote, args: {customer_id: C-0101, lines: [{sku: BATH-RENO-M2, quantity: 6}]}}
+    - {name: draft_reply}
+    - {name: send_reply}
+  final_state:
+    status: completed
+    customers_created: 0
+    quote: {subtotal_ht: "2520.00", vat_total: "252.00", total_ttc: "2772.00"}
+    emails_sent: 1
